@@ -1,10 +1,35 @@
 // Vercel serverless function: extract structured cost data from a receipt photo
 // using Claude vision. Requires env var ANTHROPIC_API_KEY (set in Vercel).
+// Only a signed-in admin (public.is_admin() in Supabase) may call it.
 // Optional: ANTHROPIC_MODEL (defaults to claude-opus-5; set claude-haiku-4-5 for lower cost).
+
+var SUPABASE_URL = process.env.SUPABASE_URL || "https://vfzlnizdxmxnfeeragps.supabase.co";
+var SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_1cMl43iG-jOMuDsu_TurJw_4aUEIqNt";
+var IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+async function isAdmin(authorization) {
+  if (!/^Bearer \S+$/.test(authorization || "")) return false;
+  try {
+    var res = await fetch(SUPABASE_URL + "/rest/v1/rpc/is_admin", {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, Authorization: authorization, "content-type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(8000)
+    });
+    return res.ok && (await res.json()) === true;
+  } catch (err) {
+    console.error("admin check failed", err);
+    return false;
+  }
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+  if (!(await isAdmin(req.headers.authorization))) {
+    res.status(401).json({ error: "Please log in as an admin." });
     return;
   }
   var apiKey = process.env.ANTHROPIC_API_KEY;
@@ -17,8 +42,8 @@ module.exports = async function handler(req, res) {
     var body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
     var image = body && body.image;
-    var categories = (body && body.categories) || [];
-    if (!image || image.indexOf("data:") !== 0) {
+    var categories = body && Array.isArray(body.categories) ? body.categories : [];
+    if (typeof image !== "string" || image.indexOf("data:") !== 0) {
       res.status(400).json({ error: "A base64 image data URL is required." });
       return;
     }
@@ -27,6 +52,10 @@ module.exports = async function handler(req, res) {
     var meta = image.slice(5, comma); // image/jpeg;base64
     var mediaType = meta.split(";")[0] || "image/jpeg";
     var data = image.slice(comma + 1);
+    if (IMAGE_TYPES.indexOf(mediaType) < 0) {
+      res.status(400).json({ error: "Only JPEG, PNG, WebP or GIF photos are supported." });
+      return;
+    }
 
     var schema = {
       type: "object",
