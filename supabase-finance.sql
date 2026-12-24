@@ -1,6 +1,7 @@
 -- ============================================================
 --  H. Properties — Financial system (costing + income + P/L)
 --  PRIVATE data: authenticated admin only (no public access).
+--  Needs supabase-setup.sql first (it creates public.is_admin()).
 --  Run once: Supabase -> SQL Editor -> paste -> Run
 -- ============================================================
 
@@ -46,15 +47,15 @@ alter table public.fin_transactions enable row level security;
 
 drop policy if exists "fin_projects admin" on public.fin_projects;
 create policy "fin_projects admin" on public.fin_projects
-  for all to authenticated using (true) with check (true);
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "fin_categories admin" on public.fin_categories;
 create policy "fin_categories admin" on public.fin_categories
-  for all to authenticated using (true) with check (true);
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "fin_transactions admin" on public.fin_transactions;
 create policy "fin_transactions admin" on public.fin_transactions
-  for all to authenticated using (true) with check (true);
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- 5) Private storage bucket for receipt photos ----------------
 insert into storage.buckets (id, name, public)
@@ -64,8 +65,8 @@ on conflict (id) do nothing;
 drop policy if exists "cost-photos admin" on storage.objects;
 create policy "cost-photos admin" on storage.objects
   for all to authenticated
-  using (bucket_id = 'cost-photos')
-  with check (bucket_id = 'cost-photos');
+  using (bucket_id = 'cost-photos' and public.is_admin())
+  with check (bucket_id = 'cost-photos' and public.is_admin());
 
 -- 6) Seed categories (idempotent) -----------------------------
 -- top cost groups

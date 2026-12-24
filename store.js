@@ -260,7 +260,7 @@ window.HPStore = (function () {
     },
     extractCost: function (file) {
       return local.uploadImage(file).then(function (dataUrl) {
-        return fetch("/api/extract-cost", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }) })
+        return fetch("/api/extract-cost", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + authToken() }, body: JSON.stringify({ image: dataUrl }) })
           .then(function (res) { return res.json().then(function (d) { if (!res.ok) throw new Error(d.error || ("HTTP " + res.status)); return d; }); });
       });
     }

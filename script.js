@@ -123,10 +123,10 @@
   function mediaMarkup(images) {
     if (!images || !images.length) return '<div class="post__img"></div>';
     if (images.length === 1) {
-      return '<div class="post__img" style="background-image:url(' + JSON.stringify(images[0]) + ')"></div>';
+      return '<div class="post__img" style="background-image:url(' + esc(JSON.stringify(images[0])) + ')"></div>';
     }
     var slides = images.map(function (src) {
-      return '<div class="slider__slide" style="background-image:url(' + JSON.stringify(src) + ')"></div>';
+      return '<div class="slider__slide" style="background-image:url(' + esc(JSON.stringify(src)) + ')"></div>';
     }).join("");
     var dots = images.map(function (_, i) {
       return '<button class="slider__dot' + (i === 0 ? " active" : "") + '" data-i="' + i + '" aria-label="slide ' + (i + 1) + '"></button>';

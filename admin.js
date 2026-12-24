@@ -241,7 +241,7 @@
         row.className = "admin-post";
 
         var thumbWrap = '<div class="admin-post__thumb-wrap">' +
-          '<div class="admin-post__thumb"' + (imgs[0] ? ' style="background-image:url(' + JSON.stringify(imgs[0]) + ')"' : "") + "></div>" +
+          '<div class="admin-post__thumb"' + (imgs[0] ? ' style="background-image:url(' + esc(JSON.stringify(imgs[0])) + ')"' : "") + "></div>" +
           (imgs.length > 1 ? '<span class="admin-post__count">' + imgs.length + ' ছবি</span>' : "") +
           "</div>";
 
